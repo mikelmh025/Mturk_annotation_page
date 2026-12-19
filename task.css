@@ -24,3 +24,5 @@ footer{border-top:1px solid #dae4e1;padding-top:20px}
 small{display:block;margin-top:18px;color:#506570}
 pre{overflow:auto;background:#112a30;color:#b9efda;padding:18px;border-radius:10px}
 @media(max-width:480px){#choices{gap:6px}#choices button{padding:4px;font-size:12px}footer span{order:-1;width:100%}}
+#download{margin-top:12px}
+#notice[role=alert]{color:#9f391a}

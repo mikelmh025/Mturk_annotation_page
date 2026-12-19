@@ -26,11 +26,17 @@ const input_dict = [{
 start(input_dict, 2);
 ```
 
-On the final task, **View JSON** shows the selected IDs and cumulative time in milliseconds for each group. Going back preserves selections.
+On the final task, **View JSON** shows the selected IDs and cumulative time in milliseconds for each group. Going back preserves selections. Timing pauses while the tab is hidden. Use **Download JSON** to save the displayed result. Changing a selection invalidates the previous export.
 
 ```json
 {"timer":{"group1":4200},"answer":{"group1":["A","C"]}}
 ```
+
+Image options become selectable as they load. Navigation waits for the current task’s images. If an image fails, its choice is disabled and removed from any retained answer. A failed reference image or too few usable choices blocks completion.
+
+## Test offline
+
+Run `node --test test_task.cjs` with Node.js 18 or newer. The tests simulate the page controls, image load events and clock. They check selection limits, navigation, local JSON, hidden-tab timing and submission guards without contacting MTurk.
 
 ## Hosted tasks
 

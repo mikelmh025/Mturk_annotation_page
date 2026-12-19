@@ -13,7 +13,8 @@ function tile(shape, color, angle = 0) {
 }
 
 function start(tasks, minimum, live = false) {
-  const list = Object.values(tasks);
+  const list = Object.values(tasks || {});
+  const usable = src => typeof src === 'string' && src.trim() && src.trim() !== 'zzzz';
   const byId = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const assignment = params.get('assignmentId');
@@ -26,16 +27,39 @@ function start(tasks, minimum, live = false) {
   const back = byId('back');
   const choices = byId('choices');
   let index = 0;
-  let since = Date.now();
+  let generation = 0;
+  let since = document.hidden ? null : performance.now();
+  const download = document.createElement('button');
+  download.id = 'download';
+  download.textContent = 'Download JSON';
+  download.hidden = true;
+  byId('output').after(download);
+  download.onclick = () => {
+    const url = URL.createObjectURL(new Blob([byId('output').textContent], {type:'application/json'}));
+    const link = document.createElement('a');
+    link.download = 'annotations.json';
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+  function invalidate() {
+    download.hidden = true;
+    byId('output').hidden = true;
+  }
   const key = () => 'group' + (index + 1);
 
   function recordTime() {
-    const now = Date.now();
-    result.timer[key()] = (result.timer[key()] || 0) + now - since;
-    since = now;
+    const now = performance.now();
+    const elapsed = since === null ? 0 : Math.round(now - since);
+    result.timer[key()] = (result.timer[key()] || 0) + elapsed;
+    since = document.hidden ? null : now;
   }
+  document.addEventListener('visibilitychange', recordTime);
 
   function render() {
+    const current = ++generation;
+    let pending = 0;
+    let referenceFailed = false;
     const item = list[index];
     const single = !!item.options;
     const selected = result.answer[key()] ||= [];
@@ -48,34 +72,63 @@ function start(tasks, minimum, live = false) {
     if (item.example) {
       const ref = new Image();
       ref.alt = item.alt || 'Reference image';
-      ref.src = item.example;
+      loadImage(ref, item.example);
       byId('reference').append(ref);
     }
     back.disabled = index === 0;
     next.textContent = last ? (submit ? 'Submit' : 'View JSON') : 'Next';
-    byId('notice').textContent = submit ? 'Your answers will be sent to MTurk on submission.' :
+    const notice = byId('notice');
+    notice.removeAttribute('role');
+    notice.textContent = submit ? 'Your answers will be sent to MTurk on submission.' :
       'Local preview · Answers stay in this tab. No submission or account required.';
     choices.replaceChildren();
+    function loadImage(image, src, option) {
+      pending++;
+      if (option) option.disabled = true;
+      image.onload = () => {
+        if (generation !== current) return;
+        pending--;
+        if (option) option.disabled = false;
+        refresh();
+      };
+      image.onerror = () => {
+        if (generation !== current) return;
+        pending--;
+        if (option) {
+          const at = selected.indexOf(option.value);
+          if (at >= 0) selected.splice(at, 1);
+          option.textContent = option.value + ' · Image unavailable';
+        } else {
+          referenceFailed = true;
+        }
+        invalidate();
+        notice.setAttribute('role', 'alert');
+        notice.textContent = referenceFailed ? 'Reference image unavailable. Check the image URL.' :
+          'An image could not load. Unavailable choices are excluded.';
+        refresh();
+      };
+      image.src = src;
+    }
     function refresh() {
       for (const child of choices.children) {
         child.setAttribute('aria-pressed', String(selected.includes(child.value)));
       }
       byId('count').textContent = selected.length + ' selected';
-      next.disabled = selected.length < (single ? 1 : minimum);
+      next.disabled = pending > 0 || referenceFailed || selected.length < (single ? 1 : minimum);
     }
     for (const [id, src] of Object.entries(item.options || item.examples)) {
-      if (src === 'zzzz') continue;
+      if (!usable(src)) continue;
       const option = document.createElement('button');
       option.value = id;
       const image = new Image();
       image.alt = '';
-      image.src = src;
       option.append(image, id);
+      loadImage(image, src, option);
       option.onclick = () => {
         if (single) selected.splice(0, selected.length, id);
         else if (selected.includes(id)) selected.splice(selected.indexOf(id), 1);
         else selected.push(id);
-        byId('output').hidden = true;
+        invalidate();
         refresh();
       };
       choices.append(option);
@@ -86,7 +139,7 @@ function start(tasks, minimum, live = false) {
   function move(step) {
     recordTime();
     index += step;
-    byId('output').hidden = true;
+    invalidate();
     render();
     byId('question').focus();
   }
@@ -98,6 +151,7 @@ function start(tasks, minimum, live = false) {
       const output = byId('output');
       output.textContent = JSON.stringify(result, null, 2);
       output.hidden = false;
+      download.hidden = false;
       output.focus();
       return;
     }
@@ -113,5 +167,19 @@ function start(tasks, minimum, live = false) {
     next.disabled = true;
     form.submit();
   };
+  const invalid = list.findIndex(item => {
+    if (!item || typeof item !== 'object') return true;
+    const map = item.options || item.examples;
+    const limit = item.options ? 1 : minimum;
+    return !map || typeof map !== 'object' || !Number.isInteger(limit) || limit < 1 ||
+      Object.values(map).filter(usable).length < limit;
+  });
+  if (!list.length || invalid !== -1) {
+    next.disabled = back.disabled = true;
+    byId('notice').setAttribute('role', 'alert');
+    byId('notice').textContent = !list.length ? 'No tasks in this batch.' :
+      'Task ' + (invalid+1) + ' has too few usable choices. Check the minimum and image URLs.';
+    return;
+  }
   render();
 }
