@@ -1,120 +1,42 @@
-# MTurk Image Annotation Interface
+# Image annotation for Mechanical Turk
 
-This repository contains customizable HTML templates for creating image annotation interfaces specifically designed for Amazon Mechanical Turk (MTurk).
+[**Try multiple choice**](https://mikelmh025.github.io/Mturk_annotation_page/annotation.html) · [**Try single choice**](https://mikelmh025.github.io/Mturk_annotation_page/turk_qualification_check_page.html)
 
-## Overview
+Select images, revisit answers and inspect the final JSON. The two sample tasks draw their shapes locally. They run without an account or external image service.
 
-These annotation templates provide a user-friendly interface for image selection and classification tasks on MTurk. Workers can:
+## Pick a template
 
-- View images with accompanying instructions
-- Select one or multiple images based on specific criteria
-- Navigate between multiple annotation tasks
-- Submit their selections with automatic data collection
+| Template | Task | Configuration |
+| --- | --- | --- |
+| [annotation.html](annotation.html) | Choose several images that match a description | `instruction`, `task`, `examples` |
+| [turk_qualification_check_page.html](turk_qualification_check_page.html) | Compare a reference with several options and choose one | `instruction_1`, `instruction_2`, `example`, `options` |
 
-## Templates
+Download the repository and open either file in your browser. Keep [task.js](task.js) and [task.css](task.css) beside the templates, or run `python3 pack.py` to create standalone HTML files in `dist/`.
 
-The repository includes two main template variants:
+## Customize a batch
 
-### 1. Single-Selection Template (`annotation-single.html`)
-- Designed for verification/classification tasks
-- Allows workers to select a single option from a set of choices
-- Typically used for "yes/no/not sure" type tasks or label verification
+Replace the sample data and `start` call at the end of the HTML. Use plain text for instructions. Keys in `examples` or `options` are the answer IDs. The second argument sets the minimum for multiple choice.
 
-### 2. Multi-Selection Template (`annotation-multi.html`)
-- Designed for collection/curation tasks
-- Allows workers to select multiple images (configurable minimum number)
-- Ideal for gathering sets of images that match specific criteria
-
-## MTurk Setup
-
-### Input Format
-
-MTurk requires a specific input format for these templates:
-
-1. Create a CSV file with a **single column** titled `input_dict`
-2. Each row in this column should contain a complete JSON string representing a HIT (task)
-3. The JSON string should be properly escaped (use a JSON validator to check)
-
-Example CSV structure:
-```
-input_dict
-"{\"0\":{\"instruction_1\":\"Do you believe label of this image is <b>Dress</b>?\",\"example\":\"https://example.com/image.jpg\",\"options\":{\"Yes\":\"https://example.com/image.jpg\",\"Not_Sure\":\"https://example.com/image.jpg\",\"No\":\"https://example.com/image.jpg\"},\"class\":\"Dress\",\"color\":\"Blue\",\"material\":\"Silk\",\"pattern\":\"Houndstooth\"}}"
-"{\"0\":{\"instruction_1\":\"Is this a <b>Red</b> shirt?\",\"example\":\"https://example.com/image2.jpg\",\"options\":{\"Yes\":\"https://example.com/image2.jpg\",\"Not_Sure\":\"https://example.com/image2.jpg\",\"No\":\"https://example.com/image2.jpg\"},\"class\":\"Shirt\",\"color\":\"Red\",\"material\":\"Cotton\",\"pattern\":\"Solid\"}}"
+```js
+const input_dict = [{
+  instruction: 'Which items are red?',
+  task: 'Choose at least two.',
+  examples: { A: 'a.jpg', B: 'b.jpg', C: 'c.jpg' }
+}];
+start(input_dict, 2);
 ```
 
-### Template Configuration
+On the final task, **View JSON** shows the selected IDs and cumulative time in milliseconds for each group. Going back preserves selections.
 
-Each template is configured via a JavaScript object that defines:
-
-1. Tasks and instructions
-2. Image options
-3. Selection requirements
-
-Example configuration:
-
-```javascript
-input_dict = {
-    '0': {
-        'instruction_1': 'Do you believe label of this image is <b>Dress</b>?', 
-        'example': 'https://example.com/image.jpg',
-        'options': {
-            'Yes': 'https://example.com/image.jpg', 
-            'Not_Sure': 'https://example.com/image.jpg',
-            'No': 'https://example.com/image.jpg'
-        }, 
-        'class': 'Dress', 
-        'color': 'Blue', 
-        'material': 'Silk', 
-        'pattern': 'Houndstooth'
-    },
-    // Multiple tasks can be included in a single HIT
-}
+```json
+{"timer":{"group1":4200},"answer":{"group1":["A","C"]}}
 ```
 
-### Customization Options
+## Hosted tasks
 
-- `minimum_selection`: Number of required selections (multi-selection template)
-- `enable_option_capture`: Show/hide option labels beneath images
-- `rows_count`: Number of images per row
+The examples run in preview mode. For a hosted MTurk ExternalQuestion, replace the sample data, use HTTPS image URLs and set the third argument of `start` to `true` in your own deployment. The page only submits with an accepted assignment ID and a recognized MTurk destination. It posts `assignmentId` and the serialized `result` to the external submission endpoint. Test your configuration in the requester sandbox first.
 
-### Testing Before Deployment
-
-**IMPORTANT:** Always test your HITs in the MTurk Sandbox environment before spending real money!
-
-1. **Local Testing Mode:**
-   ```javascript
-   // Local debug mode - Edit this for local testing
-   input_dict = { // Your test configuration here }
-   ```
-
-2. **Sandbox Testing:**
-   - Upload your HTML template to the MTurk Requester Sandbox
-   - Create a small batch with your CSV input file
-   - Preview the HIT to ensure proper rendering
-   - Test the full workflow as a Worker would experience it
-
-3. **For MTurk Production Deployment:**
-   Uncomment and use these lines:
-   ```javascript
-   // Online mode
-   input_dict = "${input_dict}"
-   input_dict = JSON.parse(input_dict.replace(/'/g, '"'));
-   ```
-
-## Features
-
-- Mobile-responsive design
-- Configurable selection requirements
-- Task navigation with progress tracking
-- Time tracking for each task
-- Automatic data formatting for submission
-- Support for various image classification scenarios
-
-## Output Format
-
-Results are returned in a structured JSON format that includes:
-- Selected options for each task
-- Time spent on each task (in milliseconds)
+The [Gemma captioning script](gemma3_smiski.py) is independent of the browser templates.
 
 ## License
 
