@@ -1,6 +1,6 @@
 # Image annotation for Mechanical Turk
 
-[**Try multiple choice**](https://mikelmh025.github.io/Mturk_annotation_page/annotation.html) · [**Try single choice**](https://mikelmh025.github.io/Mturk_annotation_page/turk_qualification_check_page.html)
+[**Download both templates**](https://github.com/mikelmh025/Mturk_annotation_page/archive/refs/heads/master.zip) · [Multiple choice](annotation.html) · [Single choice](turk_qualification_check_page.html)
 
 Select images, revisit answers and inspect the final JSON. The two sample tasks draw their shapes locally. They run without an account or external image service.
 
